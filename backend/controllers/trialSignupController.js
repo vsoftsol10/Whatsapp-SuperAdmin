@@ -216,7 +216,36 @@ const createTrialCompany = async (req, res) => {
     });
 
     // ============================================
-    // 10. SEND WELCOME EMAIL
+    // 10. NOTIFY SUPER ADMIN (new free trial)
+    // Same notification the paid signup creates.
+    // A failure here must never break the signup.
+    // ============================================
+
+    try {
+      const superAdmin = await prisma.superAdmin.findFirst({
+        select: {
+          id: true,
+        },
+      });
+
+      if (superAdmin) {
+        await prisma.notification.create({
+          data: {
+            superAdminId: superAdmin.id,
+            title: "New Free Trial Started",
+            message: `${company.companyName} (${company.companyId}) started a free trial. Owner: ${company.ownerName}, Email: ${company.email}, Phone: ${company.phone}. Trial ends on ${expiryDate.toLocaleDateString("en-IN")}.`,
+          },
+        });
+      }
+    } catch (error) {
+      console.error(
+        "Failed to create trial notification:",
+        error.message
+      );
+    }
+
+    // ============================================
+    // 11. SEND WELCOME EMAIL
     // ============================================
 
     let emailSent = true;
@@ -238,7 +267,7 @@ const createTrialCompany = async (req, res) => {
     }
 
     // ============================================
-    // 11. RESPONSE
+    // 12. RESPONSE
     // ============================================
 
     return res.status(201).json({

@@ -13,7 +13,7 @@ import {
 import TestimonialModal from "../components/testimonial/TestimonialModal";
 
 const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5001";
+  import.meta.env.VITE_API_URL || "http://localhost:5001" || "https://whatsapp-superadmin-t3i0.onrender.com";
 
 export default function TestimonialsPage() {
   const [testimonials, setTestimonials] = useState([]);

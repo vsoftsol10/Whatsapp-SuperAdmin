@@ -660,7 +660,7 @@ import {
 import toast from "react-hot-toast";
 
 const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5001/api";
+  import.meta.env.VITE_API_URL || "http://localhost:5001/api" || "https://whatsapp-superadmin-t3i0.onrender.com";
 
 export default function Backups() {
   const [backups, setBackups] = useState([]);

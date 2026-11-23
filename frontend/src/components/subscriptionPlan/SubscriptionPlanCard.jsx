@@ -21,6 +21,12 @@
 //   role,
 // }) {
 //   const features = Array.isArray(plan.features) ? plan.features : [];
+
+//   // Feature switches (from Features & Limits in the plan form)
+//   const isOff = (key) => plan.featureConfig?.[key]?.enabled === false;
+//   const switchFeatures = Array.isArray(plan.featureSummary)
+//     ? plan.featureSummary.filter((f) => f.type === "toggle")
+//     : [];
 //   const [menuOpen, setMenuOpen] = useState(false);
 //   const menuRef = useRef(null);
 
@@ -140,37 +146,65 @@
 //             icon={<Megaphone size={17} />}
 //             label="Campaigns"
 //             value={plan.maxCampaigns}
+//             off={isOff("campaigns")}
 //           />
 
 //           <LimitItem
 //             icon={<FileText size={17} />}
 //             label="Templates"
 //             value={plan.maxTemplates}
+//             off={isOff("templates")}
 //           />
 
 //           <LimitItem
 //             icon={<MessageSquare size={17} />}
 //             label="Facebook Pages"
 //             value={plan.maxFacebookPages}
+//             off={isOff("facebook")}
 //           />
 
 //           <LimitItem
 //             icon={<Camera size={17} />}
 //             label="Instagram"
 //             value={plan.maxInstagramAccounts}
+//             off={isOff("instagram")}
 //           />
 
 //           <LimitItem
 //             icon={<Globe size={17} />}
 //             label="Websites"
 //             value={plan.maxWebsiteIntegrations}
+//             off={isOff("websiteIntegration")}
 //           />
 
 //           <LimitItem
 //             icon={<Plug size={17} />}
 //             label="Apps"
 //             value={plan.maxAppIntegrations}
+//             off={isOff("appIntegration")}
 //           />
+//         </div>
+//       )}
+
+//       {/* Module switches */}
+//       {!plan.isCustom && switchFeatures.length > 0 && (
+//         <div className="border-t border-gray-100 py-5">
+//           <p className="mb-3 text-sm font-semibold text-gray-800">Modules</p>
+
+//           <div className="flex flex-wrap gap-2">
+//             {switchFeatures.map((f) => (
+//               <span
+//                 key={f.key}
+//                 className={`rounded-full px-3 py-1 text-xs font-medium ${
+//                   f.enabled
+//                     ? "bg-green-50 text-green-700"
+//                     : "bg-gray-100 text-gray-400 line-through"
+//                 }`}
+//               >
+//                 {f.label}
+//               </span>
+//             ))}
+//           </div>
 //         </div>
 //       )}
 
@@ -212,7 +246,7 @@
 //   );
 // }
 
-// function LimitItem({ icon, label, value }) {
+// function LimitItem({ icon, label, value, off = false }) {
 //   return (
 //     <div className="rounded-xl bg-gray-50 p-3">
 //       <div className="flex items-center gap-2 text-gray-500">
@@ -220,12 +254,20 @@
 //         <span className="text-xs">{label}</span>
 //       </div>
 
-//       <p className="mt-2 text-lg font-semibold text-gray-900">
-//         {value === -1 ? "Unlimited" : value}
+//       <p
+//         className={`mt-2 text-lg font-semibold ${
+//           off ? "text-gray-400" : "text-gray-900"
+//         }`}
+//       >
+//         {off ? "Off" : value === -1 ? "Unlimited" : value}
 //       </p>
 //     </div>
 //   );
 // }
+
+
+
+
 
 
 import { useState, useRef, useEffect } from "react";
@@ -357,8 +399,8 @@ export default function SubscriptionPlanCard({
         </span>
       </div>
 
-      {/* Limits are not shown for custom plans */}
-      {!plan.isCustom && (
+      {/* Limits (custom plans have them too) */}
+      {(
         <div className="grid grid-cols-2 gap-3 py-5">
           <LimitItem
             icon={<Users size={17} />}
@@ -417,7 +459,7 @@ export default function SubscriptionPlanCard({
       )}
 
       {/* Module switches */}
-      {!plan.isCustom && switchFeatures.length > 0 && (
+      {switchFeatures.length > 0 && (
         <div className="border-t border-gray-100 py-5">
           <p className="mb-3 text-sm font-semibold text-gray-800">Modules</p>
 
