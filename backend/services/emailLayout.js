@@ -1,0 +1,173 @@
+// backend/services/emailLayout.js   (NEW FILE)
+//
+// Shared Vatup CRM email design (logo, heading, text, details box,
+// button, fallback link, sign-off). Only the DESIGN lives here.
+// Built with tables + inline CSS so it works in Gmail, Outlook,
+// Apple Mail, and stays aligned on phones (small media query on top).
+//
+// LOGO: loaded from the Super Admin frontend's public folder
+//   <FRONTEND_URL>/email-logo (1).png
+// (the image is SuparAdmin/frontend/public/email-logo (1).png; deploy
+// the frontend after changing it). No extra .env setting is needed.
+// If you ever rename the file, change LOGO_FILE_NAME below.
+// The image must be publicly reachable; it will NOT show in a real
+// inbox if FRONTEND_URL points to localhost.
+
+const BRAND_NAME = "Vatup CRM";
+const BRAND_COLOR = "#16a34a";
+const FONT = "Arial,Helvetica,sans-serif";
+
+const LOGO_FILE_NAME = "email-logo (1).png";
+
+const getLogoUrl = () => {
+  const base = (process.env.FRONTEND_URL || "").trim().replace(/\/+$/, "");
+
+  // encodeURIComponent turns the space into %20 so the link is valid
+  return `${base}/${encodeURIComponent(LOGO_FILE_NAME)}`;
+};
+
+// Escape anything coming from a user / database before it goes into HTML
+const esc = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const paragraph = (html) =>
+  `<p style="margin:0 0 14px 0;font-family:${FONT};font-size:15px;line-height:1.65;color:#222222;">${html}</p>`;
+
+const smallText = (html) =>
+  `<p style="margin:0 0 14px 0;font-family:${FONT};font-size:13px;line-height:1.65;color:#666666;">${html}</p>`;
+
+// Grey box with rows. Label sits ABOVE the value, so long emails /
+// passwords never squeeze or overflow on a phone.
+const detailsBox = (rows) => `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+         style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;margin:18px 0;">
+    <tr>
+      <td class="box-pad" style="padding:8px 18px;">
+        ${rows
+          .map(
+            (row, index) => `
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td style="padding:10px 0;${
+              index < rows.length - 1 ? "border-bottom:1px solid #e5e7eb;" : ""
+            }">
+              <div style="font-family:${FONT};font-size:12px;line-height:1.4;color:#6b7280;text-transform:uppercase;letter-spacing:0.4px;">${esc(
+                row.label
+              )}</div>
+              <div style="margin-top:3px;font-family:${
+                row.mono ? "'Courier New',Courier,monospace" : FONT
+              };font-size:15px;line-height:1.5;color:#111111;${
+              row.mono ? "font-weight:bold;" : ""
+            }word-break:break-all;">${esc(row.value)}</div>
+            </td>
+          </tr>
+        </table>`
+          )
+          .join("")}
+      </td>
+    </tr>
+  </table>`;
+
+const button = (label, url) => `
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px 0;">
+    <tr>
+      <td align="center" bgcolor="${BRAND_COLOR}" style="border-radius:6px;">
+        <a href="${esc(url)}" target="_blank"
+           style="display:inline-block;padding:12px 28px;font-family:${FONT};font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:6px;">${esc(
+  label
+)}</a>
+      </td>
+    </tr>
+  </table>`;
+
+const fallbackLink = (url) =>
+  smallText(
+    `Button not working? Copy this link into your browser:<br />
+     <a href="${esc(url)}" style="color:${BRAND_COLOR};word-break:break-all;">${esc(
+      url
+    )}</a>`
+  );
+
+const layout = ({ preheader = "", title, bodyHtml }) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${esc(title)}</title>
+  <style>
+    @media only screen and (max-width: 600px) {
+      .outer-pad { padding: 14px 8px !important; }
+      .card-pad  { padding: 22px 18px !important; }
+      .box-pad   { padding: 6px 14px !important; }
+      .logo-img  { width: 190px !important; }
+      .btn-full  { display: block !important; text-align: center !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#f4f4f5;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${esc(
+    preheader
+  )}</div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f4f5">
+    <tr>
+      <td class="outer-pad" align="center" style="padding:28px 12px;">
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="max-width:560px;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;">
+          <tr>
+            <td class="card-pad" style="padding:32px 36px;">
+
+              <!-- Logo -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="center" style="padding-bottom:20px;border-bottom:1px solid #e5e7eb;">
+                    <img class="logo-img" src="${esc(getLogoUrl())}" alt="${esc(
+  BRAND_NAME
+)}" width="240"
+                         style="display:block;width:240px;max-width:100%;height:auto;border:0;margin:0 auto;font-family:${FONT};font-size:16px;color:#111111;" />
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Heading -->
+              <h1 style="margin:24px 0 16px 0;font-family:${FONT};font-size:20px;line-height:1.3;color:#111111;">${esc(
+  title
+)}</h1>
+
+              ${bodyHtml}
+
+              <!-- Sign-off -->
+              <hr style="border:0;border-top:1px solid #e5e7eb;margin:10px 0 18px 0;" />
+              <p style="margin:0 0 14px 0;font-family:${FONT};font-size:15px;line-height:1.65;color:#222222;">
+                Regards,<br />${esc(BRAND_NAME)} Team
+              </p>
+              <p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.6;color:#999999;">
+                This is an automated email. Please do not reply.
+              </p>
+
+            </td>
+          </tr>
+        </table>
+
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+module.exports = {
+  BRAND_NAME,
+  esc,
+  layout,
+  paragraph,
+  smallText,
+  detailsBox,
+  button,
+  fallbackLink,
+};
