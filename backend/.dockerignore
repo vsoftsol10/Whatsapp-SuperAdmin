@@ -1,0 +1,10 @@
+node_modules
+.git
+.agents
+.env
+.env.*
+backups
+test*.js
+resetAdminPassword.js
+prisma/schema.zip
+npm-debug.log

@@ -226,6 +226,7 @@ dotenv.config();
 console.log("FRONTEND_URL:", process.env.FRONTEND_URL);
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(helmet());
 
@@ -234,14 +235,10 @@ const allowedOrigins = [
   "https://vatupcrm.in",
   "https://www.vatupcrm.in",
   "https://admin.vatupcrm.in",
-  "https://watupcrmsite.thevsoft.com",
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "http://localhost:5175",
-  "https://watsupad.thevsoft.com",
-  "https://watsupcl.thevsoft.com",
+  ...(process.env.NODE_ENV === "production"
+    ? []
+    : ["http://localhost:5173", "http://localhost:5174", "http://localhost:5175"]),
 ];
-
 // app.use(
 //   cors({
 //     origin: allowedOrigins,
