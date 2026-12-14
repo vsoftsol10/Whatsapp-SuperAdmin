@@ -83,7 +83,8 @@ model Company {
   integrations Integration[]
   purchases    Purchase[]
 
-  backups Backup[]
+  backups        Backup[]
+  backupRestores BackupRestore[]
 
   // AI auto-reply configuration (one row per company)
   aiSettings AiSettings?
@@ -267,11 +268,11 @@ model SubscriptionPlan {
   maxWebsiteIntegrations Int @default(-1)
   maxAppIntegrations     Int @default(-1)
 
-  features Json
+  features      Json
   featureConfig Json?
-  isTrial Boolean @default(false)
+  isTrial       Boolean @default(false)
 
-  // NEW: true = custom plan (no fixed price / duration / limits, features only).
+  // true = custom plan (no fixed price / duration / limits, features only).
   // Existing plans automatically get false.
   isCustom Boolean @default(false)
 
@@ -546,9 +547,14 @@ model User {
 
   isFirstLogin Boolean @default(true)
 
-  // NEW: set when the user finishes / skips the product tour (user guide),
+  // Set when the user finishes / skips the product tour (user guide),
   // so it is shown only once per account, not once per browser.
   tourSeenAt DateTime?
+
+  // Set the first time the user finishes the module demo video ("Your ___
+  // Space Start Here"). Saved on the account, so the demo video is shown only
+  // once - on the first login - and not again in every new browser / module.
+  moduleGuideSeenAt DateTime?
 
   resetToken       String?
   resetTokenExpiry DateTime?
@@ -645,6 +651,8 @@ model Customer {
   @@unique([companyId, phone])
   @@index([companyId])
   @@index([userId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)    // NEW
+  @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin)
 }
 
 //////////////////////////////////////////////////////
@@ -851,16 +859,16 @@ model Lead {
   @@index([assignedToId])
   @@index([companyId, conversationId])
 
-  // ---- NEW: list + pagination (admin) ----
+  // ---- list + pagination (admin) ----
   @@index([companyId, isConverted, createdAt])
 
-  // ---- NEW: list + pagination (employee: only their assigned leads) ----
+  // ---- list + pagination (employee: only their assigned leads) ----
   @@index([companyId, assignedToId, isConverted, createdAt])
 
-  // ---- NEW: stat cards (count by status) ----
+  // ---- stat cards (count by status) ----
   @@index([companyId, status])
 
-  // ---- NEW: fast search (contains / ILIKE '%text%') ----
+  // ---- fast search (contains / ILIKE '%text%') ----
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([email(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin)
@@ -965,6 +973,7 @@ model Campaign {
   @@index([templateId])
   @@index([status])
   @@index([scheduledAt])
+  @@index([companyId, createdAt])
 }
 
 //////////////////////////////////////////////////////
@@ -990,6 +999,10 @@ model CampaignRecipient {
 
   // Failure information
   failureReason String?
+
+  // How many times this campaign was successfully sent to this customer.
+  // Used for the plan limit "Campaign sends per customer".
+  sendCount Int @default(0)
 
   createdAt DateTime @default(now())
 
@@ -1195,6 +1208,8 @@ model Task {
   @@index([companyId])
   @@index([createdById])
   @@index([assignedToId])
+  @@index([companyId, status])      // NEW
+  @@index([companyId, createdAt])
 }
 
 //////////////////////////////////////////////////////
@@ -1256,6 +1271,8 @@ model Ticket {
   @@index([customerId])
   @@index([createdById])
   @@index([assignedToId])
+  @@index([companyId, status])      // NEW
+  @@index([companyId, createdAt]) 
 }
 
 //////////////////////////////////////////////////////
@@ -1521,6 +1538,7 @@ enum CrmAuditAction {
   DELETE
   STATUS_CHANGE
   ASSIGN
+  RESTORE
 
   @@map("CrmAuditAction")
 }
@@ -1536,6 +1554,7 @@ enum CrmAuditModule {
   TEMPLATE
   USER
   COMPANY
+  BACKUP
 
   @@map("CrmAuditModule")
 }
@@ -1649,6 +1668,11 @@ model Backup {
   fileName    String?
   storagePath String?
 
+  // Machine-readable snapshot (gzipped JSON) used by "Restore".
+  // The Excel file above is only for people to read - it cannot be restored.
+  // NULL for backups made before the restore feature existed.
+  snapshotPath String?
+
   // Size of generated ZIP file in bytes
   fileSize BigInt?
 
@@ -1667,6 +1691,8 @@ model Backup {
   company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   createdBy User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
+  restores BackupRestore[]
+
   ///////////////////////////////////////
   // INDEXES
   ///////////////////////////////////////
@@ -1679,10 +1705,53 @@ model Backup {
 enum BackupType {
   MANUAL
   AUTOMATIC
+  // Safety copy taken automatically right before a restore (lets the admin undo it)
+  PRE_RESTORE
 }
 
 enum BackupStatus {
   PENDING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+//////////////////////////////////////////////////////
+// BACKUP RESTORE HISTORY (one row per restore attempt)
+//////////////////////////////////////////////////////
+
+model BackupRestore {
+  id String @id @default(uuid())
+
+  companyId Int
+
+  // Backup that was restored. SetNull so history survives backup clean-up.
+  backupId String?
+
+  // Admin who confirmed the restore
+  requestedById String?
+
+  // Safety backup taken just before this restore (use it to undo)
+  safetyBackupId String?
+
+  status RestoreStatus @default(IN_PROGRESS)
+
+  // Rows restored per table, plus anything skipped / re-assigned
+  summary Json?
+
+  errorMessage String?
+
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  backup  Backup? @relation(fields: [backupId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, startedAt])
+  @@index([backupId])
+}
+
+enum RestoreStatus {
   IN_PROGRESS
   COMPLETED
   FAILED
